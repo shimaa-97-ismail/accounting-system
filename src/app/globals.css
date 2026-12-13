@@ -1,26 +1,297 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* ============================================
+   ربط Tailwind v4 بمتغيرات الثيمات
+   ============================================ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--theme-primary);
+  --color-primary-hover: var(--theme-primary-hover);
+  --color-primary-container: var(--theme-primary-container);
+  --color-primary-on: var(--theme-primary-on);
+
+  --color-secondary: var(--theme-secondary);
+  --color-secondary-hover: var(--theme-secondary-hover);
+  --color-secondary-container: var(--theme-secondary-container);
+  --color-secondary-on: var(--theme-secondary-on);
+
+  --color-surface: var(--theme-surface);
+  --color-surface-card: var(--theme-surface-card);
+  --color-surface-muted: var(--theme-surface-muted);
+
+  --color-content: var(--theme-text);
+  --color-content-secondary: var(--theme-text-secondary);
+  --color-content-muted: var(--theme-text-muted);
+
+  --color-border: var(--theme-border);
+  --color-border-strong: var(--theme-border-strong);
+
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #dc2626;
+  --color-info: #2563eb;
+
+  --font-sans: var(--font-cairo), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ============================================
+   الافتراضي: Institutional Emerald
+   ============================================ */
+:root,
+[data-theme="emerald"] {
+  --theme-primary: #0f5132;
+  --theme-primary-hover: #0a3d26;
+  --theme-primary-container: #d1fae5;
+  --theme-primary-on: #ffffff;
+
+  --theme-secondary: #c9a227;
+  --theme-secondary-hover: #b38f20;
+  --theme-secondary-container: #fefce8;
+  --theme-secondary-on: #ffffff;
+
+  --theme-surface: #f8fafc;
+  --theme-surface-card: #ffffff;
+  --theme-surface-muted: #f1f5f9;
+
+  --theme-text: #0f172a;
+  --theme-text-secondary: #64748b;
+  --theme-text-muted: #94a3b8;
+
+  --theme-border: #e2e8f0;
+  --theme-border-strong: #cbd5e1;
 }
 
+/* Navy */
+[data-theme="navy"] {
+  --theme-primary: #1e3a8a;
+  --theme-primary-hover: #172a63;
+  --theme-primary-container: #dbeafe;
+  --theme-primary-on: #ffffff;
+
+  --theme-secondary: #d4a017;
+  --theme-secondary-hover: #b88a10;
+  --theme-secondary-container: #fef9e7;
+  --theme-secondary-on: #ffffff;
+
+  --theme-surface: #f8fafc;
+  --theme-surface-card: #ffffff;
+  --theme-surface-muted: #f1f5f9;
+
+  --theme-text: #0f172a;
+  --theme-text-secondary: #64748b;
+  --theme-text-muted: #94a3b8;
+
+  --theme-border: #e2e8f0;
+  --theme-border-strong: #cbd5e1;
+}
+
+/* Burgundy */
+[data-theme="burgundy"] {
+  --theme-primary: #7f1d1d;
+  --theme-primary-hover: #5f1515;
+  --theme-primary-container: #fee2e2;
+  --theme-primary-on: #ffffff;
+
+  --theme-secondary: #c9a227;
+  --theme-secondary-hover: #b38f20;
+  --theme-secondary-container: #fefce8;
+  --theme-secondary-on: #ffffff;
+
+  --theme-surface: #fefcfc;
+  --theme-surface-card: #ffffff;
+  --theme-surface-muted: #fef2f2;
+
+  --theme-text: #1c1917;
+  --theme-text-secondary: #78716c;
+  --theme-text-muted: #a8a29e;
+
+  --theme-border: #e7e5e4;
+  --theme-border-strong: #d6d3d1;
+}
+
+/* Purple */
+[data-theme="purple"] {
+  --theme-primary: #5b21b6;
+  --theme-primary-hover: #4c1d95;
+  --theme-primary-container: #ede9fe;
+  --theme-primary-on: #ffffff;
+
+  --theme-secondary: #c9a227;
+  --theme-secondary-hover: #b38f20;
+  --theme-secondary-container: #fefce8;
+  --theme-secondary-on: #ffffff;
+
+  --theme-surface: #faf9ff;
+  --theme-surface-card: #ffffff;
+  --theme-surface-muted: #f5f3ff;
+
+  --theme-text: #1e1b4b;
+  --theme-text-secondary: #6b7280;
+  --theme-text-muted: #9ca3af;
+
+  --theme-border: #e5e7eb;
+  --theme-border-strong: #d1d5db;
+}
+
+/* Teal */
+[data-theme="teal"] {
+  --theme-primary: #0f766e;
+  --theme-primary-hover: #0b5a54;
+  --theme-primary-container: #ccfbf1;
+  --theme-primary-on: #ffffff;
+
+  --theme-secondary: #f59e0b;
+  --theme-secondary-hover: #d97706;
+  --theme-secondary-container: #fef3c7;
+  --theme-secondary-on: #ffffff;
+
+  --theme-surface: #f0fdfa;
+  --theme-surface-card: #ffffff;
+  --theme-surface-muted: #f0fdfa;
+
+  --theme-text: #0f172a;
+  --theme-text-secondary: #64748b;
+  --theme-text-muted: #94a3b8;
+
+  --theme-border: #d1e7e3;
+  --theme-border-strong: #a7d5cc;
+}
+
+/* Charcoal */
+[data-theme="charcoal"] {
+  --theme-primary: #1f2937;
+  --theme-primary-hover: #111827;
+  --theme-primary-container: #e5e7eb;
+  --theme-primary-on: #ffffff;
+
+  --theme-secondary: #c9a227;
+  --theme-secondary-hover: #b38f20;
+  --theme-secondary-container: #fefce8;
+  --theme-secondary-on: #ffffff;
+
+  --theme-surface: #f9fafb;
+  --theme-surface-card: #ffffff;
+  --theme-surface-muted: #f3f4f6;
+
+  --theme-text: #111827;
+  --theme-text-secondary: #6b7280;
+  --theme-text-muted: #9ca3af;
+
+  --theme-border: #e5e7eb;
+  --theme-border-strong: #d1d5db;
+}
+
+/* ============================================
+   Base
+   ============================================ */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--theme-surface);
+  color: var(--theme-text);
+  font-family: var(--font-cairo), system-ui, sans-serif;
+}
+
+.number {
+  direction: ltr;
+  unicode-bidi: embed;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--theme-surface-muted);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--theme-border-strong);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-text-muted);
+}
+
+
+@media print {
+  /* ============ إخفاء العناصر اللي مش عايزينها ============ */
+  aside,
+  header,
+  nav,
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* ============ تصفير الـ layout ============ */
+  body {
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  /* ============ الـ content الأساسي ============ */
+  main > * {
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  /* ============ إعدادات الصفحة ============ */
+  @page {
+    margin: 1.5cm;
+    size: A4 portrait;
+  }
+
+  /* ============ تحسين الطباعة للقوائم ============ */
+  .bg-surface-card,
+  .bg-white {
+    background: white !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* ============ الجداول ============ */
+  table {
+    page-break-inside: auto;
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  /* ============ الألوان ============ */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  /* ============ منع فصل الأقسام ============ */
+  h2, h3 {
+    page-break-after: avoid;
+  }
+
+  /* ============ إزالة الروابط التشعبية ============ */
+  a {
+    text-decoration: none !important;
+    color: inherit !important;
+  }
 }

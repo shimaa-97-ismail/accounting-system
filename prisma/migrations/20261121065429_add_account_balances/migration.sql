@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "AccountChart" ADD COLUMN     "creditTotal" DECIMAL(15,2) NOT NULL DEFAULT 0,
+ADD COLUMN     "debitTotal" DECIMAL(15,2) NOT NULL DEFAULT 0;

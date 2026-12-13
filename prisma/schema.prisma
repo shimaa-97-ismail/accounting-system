@@ -1,0 +1,741 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============ المستخدمين ============
+model User {
+  id              String   @id @default(cuid())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  role            UserRole @default(ACCOUNTANT)
+  jobTitle        String?
+  phone           String?
+  image           String?
+  themePreference String   @default("emerald")
+  isActive        Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts               Account[] // NextAuth
+  sessions               Session[]
+  managedProjects        Project[]                @relation("ProjectManager")
+  accountingProjects     Project[]                @relation("ProjectAccountant")
+  createdJournalEntries  JournalEntry[]           @relation("JournalEntryCreatedBy")
+  reviewedJournalEntries JournalEntry[]           @relation("JournalEntryReviewedBy")
+  uploadedAttachments    JournalEntryAttachment[] @relation("AttachmentUploadedBy")
+createdBankAccounts BankAccount[] @relation("BankAccountCreatedBy")
+  createdBankReconciliations BankReconciliation[] @relation("BankReconciliationCreatedBy")
+  createdDecisions Decision[] @relation("DecisionCreatedBy")
+  createdFixedAssets FixedAsset[]  @relation("FixedAssetCreatedBy")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  FINANCIAL_MANAGER
+  ACCOUNTANT
+  AUDITOR
+  PROJECT_MANAGER
+}
+
+// ============ NextAuth ============
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ============ شجرة الحسابات ============
+model AccountChart {
+  id       String        @id @default(cuid())
+  code     String        @unique
+  name     String
+  type     AccountType
+  nature   AccountNature @default(DEBIT)
+  parentId String?
+  parent             AccountChart?       @relation("AccountHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children           AccountChart[]      @relation("AccountHierarchy")
+  level    Int           @default(1)
+  isLeaf   Boolean       @default(true)
+  isActive Boolean       @default(true)
+
+  deactivatedAt  DateTime?
+  // replacedBy     String?
+  openingBalance Decimal   @default(0) @db.Decimal(15, 2)
+  description    String?
+
+  debitTotal  Decimal @default(0) @db.Decimal(15, 2)
+  creditTotal Decimal @default(0) @db.Decimal(15, 2)
+
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  projectBankAccounts ProjectBankAccount[]
+  projects           Project[]
+  journalEntryLines  JournalEntryLine[]
+   bankAccounts        BankAccount[]
+ 
+
+
+  fixedAssetsAsAsset       FixedAsset[] @relation("FixedAssetAsset")
+  fixedAssetsAsExpense     FixedAsset[] @relation("FixedAssetExpense")
+  fixedAssetsAsAccumulated FixedAsset[] @relation("FixedAssetAccumulated")
+ fixedAssetsAsPayment FixedAsset[] @relation("FixedAssetPayment")
+
+ 
+  bankReconciliations BankReconciliation[]
+
+  cashFlowMapping CashFlowAccountMapping[]
+
+  @@index([parentId])
+  @@index([type])
+   @@index([isActive])
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum AccountNature {
+  DEBIT
+  CREDIT
+}
+
+// ==================جدول ربط سنة → شجرة===============
+model FiscalYearSettings {
+  fiscalYear     Int     @id
+  accountsRootId String // أو مجموعة IDs
+  isClosed       Boolean @default(false)
+}
+
+// ============ المشاريع ============
+
+model Project {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  name        String
+  description String?
+  startDate   DateTime?
+  endDate     DateTime?
+  budget      Decimal       @default(0) @db.Decimal(15, 2)
+  status      ProjectStatus @default(ACTIVE)
+  category    String?
+  fiscalYear  String?
+
+  
+  location        String?
+  beneficiaryCount Int?
+  // الملفات (سنحفظها كروابط JSON مبدئياً)
+  attachments String[]
+
+  // المدراء والمحاسبين
+  managerId    String
+  accountantId String
+
+  manager    User @relation("ProjectManager", fields: [managerId], references: [id])
+  accountant User @relation("ProjectAccountant", fields: [accountantId], references: [id])
+
+  fixedAssets    FixedAsset[]
+  bankAccounts   ProjectBankAccount[]
+  // البنود المختارة من شجرة الحسابات
+  accountCharts  AccountChart[]
+  journalEntries JournalEntry[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([managerId])
+  @@index([accountantId])
+  @@index([status])
+}
+
+enum ProjectStatus {
+  ACTIVE // نشط
+  ON_HOLD // متوقف
+  CANCELLED // ملغى
+  COMPLETED // مكتمل
+}
+
+model ProjectBankAccount {
+  id             String       @id @default(cuid())
+  projectId      String
+  accountChartId String        // كل حساب بنكي مرتبط بحساب واحد في الشجرة
+  accountChart   AccountChart @relation(fields: [accountChartId], references: [id])
+
+  accountName   String
+  bankName      String
+  branchName    String?
+  accountNumber String
+  iban          String?
+  currency      String  @default("EGP")
+  balance       Decimal @default(0) @db.Decimal(15, 2)
+  status        String  @default("ACTIVE") // ACTIVE, PENDING, SUSPENDED
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+   bankAccountId String?
+  bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id])
+
+bankId          String?
+  bank            Bank? @relation(fields: [bankId], references: [id])
+  @@index([projectId])
+   @@unique([accountNumber, bankName])
+}
+
+model Organization {
+  id              String   @id @default(cuid())
+  
+  // البيانات الأساسية
+  name            String   // "جمعية رُؤى"
+  shortName       String?  // "رؤى"
+  description     String?  @db.Text
+  logo            String?  // مسار الشعار
+  
+  // العنوان
+  address         String?
+  city            String?
+  governorate     String?
+  
+  // بيانات قانونية
+  taxNumber       String?  // الرقم الضريبي
+  registrationNumber String?  // رقم قيد التضامن
+  foundedYear     Int?     // سنة التأسيس
+  
+  // التواصل
+  phone           String?
+  email           String?
+  website         String?
+  
+  // معلومات إضافية
+  mission         String?  @db.Text   // الرسالة
+  vision          String?  @db.Text   // الرؤية
+  
+  // الحالة
+  isActive        Boolean  @default(true)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  decisions       Decision[]   // ✅ سجل القرارات
+}
+
+model Decision {
+  id              String   @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // بيانات القرار
+  decisionNumber  String   // رقم القرار
+  title           String   // عنوان القرار
+  description     String?  @db.Text   // تفاصيل القرار
+  
+  decisionDate    DateTime @default(now())   // تاريخ القرار
+  
+  // التصنيف
+  category        String?  // إداري / مالي / تشغيلي
+  
+  // المرفقات
+  attachments     String[] // مسارات الملفات
+  
+  // الحالة
+  status          DecisionStatus @default(ACTIVE)
+  
+  // المنشئ
+  createdById     String
+  createdBy       User @relation("DecisionCreatedBy", fields: [createdById], references: [id])
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([organizationId])
+  @@index([decisionDate])
+  @@index([status])
+}
+
+enum DecisionStatus {
+  ACTIVE    // ساري
+  ARCHIVED  // مؤرشف
+  REVOKED   // ملغي
+}
+
+
+enum JournalEntryStatus {
+  PENDING_REVIEW // قيد المراجعة
+  POSTED // مرحّل
+  CANCELLED // ملغى
+  // (اختياري) REVERSED // معكوس — لو حابب تضيفه لاحقاً
+}
+
+enum JournalEntryLineType {
+  DEBIT // مدين
+  CREDIT // دائن
+}
+
+enum DocumentType {
+  INVOICE // فاتورة
+  RECEIPT // إيصال
+  CONTRACT // عقد
+  BANK_STATEMENT // كشف حساب بنكي
+  OTHER // أخرى
+}
+
+// ================== JournalEntry ==================
+
+model JournalEntry {
+  id          String   @id @default(cuid())
+  entryNumber String   @unique // JE/2026/0001
+  date        DateTime @default(now())
+
+  // --- بيانات المستند ---
+  documentNumber String? // رقم المستند
+  documentType   DocumentType? // نوع المستند
+  reference      String? // مرجع إضافي (اختياري)
+
+  // --- الوصف ---
+  description String? // وصف القيد
+
+  // --- الحالة ---
+  status JournalEntryStatus @default(PENDING_REVIEW)
+
+  // --- المشروع ---
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  // --- المستخدم اللي أنشأ القيد ---
+  createdById String
+  createdBy   User   @relation("JournalEntryCreatedBy", fields: [createdById], references: [id])
+
+  // --- المراجعة / الترحيل (اختياري بس مفيد) ---
+  reviewedById String?
+  reviewedBy   User?     @relation("JournalEntryReviewedBy", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  postedAt     DateTime?
+
+  //assetId String? // لو القيد مرتبط بأصل ثابت (مثلاً قيد الإهلاك)  
+  assetDepreciation AssetDepreciation?
+  // --- العلاقات ---
+  lines             JournalEntryLine[]
+  attachments       JournalEntryAttachment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([date])
+  @@index([status])
+  @@index([createdById])
+}
+
+// ================== JournalEntryLine ==================
+
+model JournalEntryLine {
+  id             String       @id @default(cuid())
+  journalEntryId String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+
+  accountId String
+  account   AccountChart @relation(fields: [accountId], references: [id])
+
+  type        JournalEntryLineType // DEBIT or CREDIT
+  amount      Decimal              @db.Decimal(15, 2)
+  description String?
+
+  @@index([journalEntryId])
+  @@index([accountId])
+}
+
+// ================== JournalEntryAttachment ==================
+
+model JournalEntryAttachment {
+  id             String       @id @default(cuid())
+  journalEntryId String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+
+  fileName String // الاسم الأصلي للملف
+  fileUrl  String // مسار التخزين (مثلاً /uploads/... أو URL من S3)
+  fileSize Int // بالبايت
+  mimeType String // application/pdf, image/png ...
+
+  uploadedById String
+  uploadedBy   User     @relation("AttachmentUploadedBy", fields: [uploadedById], references: [id])
+  uploadedAt   DateTime @default(now())
+
+  @@index([journalEntryId])
+}
+
+// ✅ إعدادات تصنيف التدفقات النقدية
+model CashFlowAccountMapping {
+  id String @id @default(cuid())
+
+  // السنة المالية (لتحديد أي شجرة حسابات)
+  fiscalYear Int?
+  // لو null = إعداد افتراضي لكل السنوات
+
+  // الحساب
+  accountId String
+  account   AccountChart @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  // التصنيف
+  category CashFlowCategory
+
+  // نوع خاص
+  isCashEquivalent Boolean @default(false) // حساب نقدي (بنك/صندوق)
+  isNonCash        Boolean @default(false) // غير نقدي (إهلاك)
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([accountId, fiscalYear])
+  @@index([fiscalYear])
+  @@index([category])
+}
+
+enum CashFlowCategory {
+  OPERATING // تشغيلي
+  INVESTING // استثماري
+  FINANCING // تمويلي
+  CASH // نقدي (يُستثنى من التصنيف)
+  NON_CASH // غير نقدي (يُستثنى)
+}
+
+// ✅ إعدادات عامة للنظام المحاسبي (لكل سنة)
+model AccountingSettings {
+  id String @id @default(cuid())
+
+  fiscalYear Int @unique
+
+  // الأكواد الجذرية للحسابات النقدية (للبحث السريع)
+  cashAccountRootCodes String[] // مثلاً ["1101", "1102"]
+  cashAccountRootIds   String[] // IDs الحسابات الجذرية
+
+  // إعدادات أخرى
+  isClosed Boolean @default(false) // السنة مقفلة؟ (منع أي تعديل)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum DepreciationMethod {
+  STRAIGHT_LINE // القسط الثابت
+  DECLINING_BALANCE // القسط المتناقص
+  UNITS_OF_PRODUCTION // وحدات الإنتاج
+}
+
+enum AssetStatus {
+  ACTIVE // نشط
+  FULLY_DEPRECIATED // مُهلك بالكامل
+  DISPOSED // مُباع / مُستبعد
+  SUSPENDED // موقوف مؤقتاً
+}
+
+model FixedAsset {
+  id String @id @default(cuid())
+
+  // معلومات أساسية
+  code        String  @unique // AST-2026-0001
+  name        String
+  description String?
+  category    String? // فئة الأصل (أثاث، سيارة...)
+
+  // تاريخ الشراء
+  purchaseDate      DateTime
+  purchaseCost      Decimal  @db.Decimal(15, 2)
+  purchaseInvoiceNo String?
+
+  // الإهلاك
+  usefulLifeMonths      Int // العمر الإنتاجي بالشهور
+  salvageValue          Decimal            @default(0) @db.Decimal(15, 2) // قيمة الإنقاذ
+  depreciationMethod    DepreciationMethod @default(STRAIGHT_LINE)
+  depreciationStartDate DateTime // من إمتى يبدأ الإهلاك
+
+  // للقسط المتناقص
+  decliningRate Decimal? @db.Decimal(5, 2) // نسبة الإهلاك السنوية (مثلاً 20%)
+
+  // للحالة
+  status AssetStatus @default(ACTIVE)
+
+  // الأرصدة الحالية (محدّثة بالـ service)
+  accumulatedDepreciation Decimal   @default(0) @db.Decimal(15, 2)
+  lastDepreciationDate    DateTime? // آخر شهر تم إهلاكه
+
+  // الحسابات المحاسبية
+  assetAccountId String // حساب الأصل (مثلاً 1201)
+  assetAccount   AccountChart @relation("FixedAssetAsset", fields: [assetAccountId], references: [id])
+
+  depreciationExpenseAccountId String // حساب مصروف الإهلاك (مثلاً 5401)
+  depreciationExpenseAccount   AccountChart @relation("FixedAssetExpense", fields: [depreciationExpenseAccountId], references: [id])
+
+  accumulatedDepreciationAccountId String // حساب مجمع الإهلاك (مثلاً 1290)
+  accumulatedDepreciationAccount   AccountChart @relation("FixedAssetAccumulated", fields: [accumulatedDepreciationAccountId], references: [id])
+
+  // العلاقات
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  depreciations AssetDepreciation[]
+
+
+  paymentAccountId String?   // حساب الدفع (بنك/صندوق/موردون)
+  paymentAccount   AccountChart? @relation("FixedAssetPayment", fields: [paymentAccountId], references: [id])
+
+  createdById String
+  createdBy   User   @relation("FixedAssetCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([depreciationStartDate])
+    @@index([paymentAccountId]) 
+}
+
+model AssetDepreciation {
+  id           String     @id @default(cuid())
+  fixedAssetId String
+  fixedAsset   FixedAsset @relation(fields: [fixedAssetId], references: [id], onDelete: Cascade)
+
+  // الفترة
+  periodYear  Int
+  periodMonth Int // 1-12
+
+  // المبالغ
+  openingBookValue   Decimal @db.Decimal(15, 2) // القيمة الدفترية بداية الشهر
+  depreciationAmount Decimal @db.Decimal(15, 2) // قسط الشهر
+  accumulatedAfter   Decimal @db.Decimal(15, 2) // مجمع الإهلاك بعد القسط
+  closingBookValue   Decimal @db.Decimal(15, 2) // القيمة الدفترية نهاية الشهر
+
+  // القيد المرتبط
+  journalEntryId String?       @unique
+  journalEntry   JournalEntry? @relation(fields: [journalEntryId], references: [id])
+
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@unique([fixedAssetId, periodYear, periodMonth])
+  @@index([periodYear, periodMonth])
+}
+
+enum ReconciliationStatus {
+  DRAFT // مسودة
+  COMPLETED // مكتملة
+}
+
+enum ReconciliationSide {
+  BANK // جانب كشف البنك
+  BOOK // جانب الدفاتر
+}
+
+enum ReconciliationItemType {
+  // في جانب البنك
+  DEPOSIT_IN_TRANSIT // إيداع لم يظهر
+  OUTSTANDING_CHECK // شيك صادر لم يُصرف
+  BANK_ERROR // خطأ في كشف البنك
+
+  // في جانب الدفاتر
+  BANK_CHARGE // مصاريف بنكية
+  BANK_INTEREST // فوائد بنكية
+  NSF_CHECK // شيك مرتجع
+  BOOK_ERROR // خطأ في الدفاتر
+  DIRECT_COLLECTION // تحصيل مباشر
+}
+
+enum ReconciliationDirection {
+  ADD // يزيد
+  SUBTRACT // ينقص
+}
+
+model BankReconciliation {
+  id String @id @default(cuid())
+
+  // الحساب البنكي والفترة
+  accountId String
+  account   AccountChart @relation(fields: [accountId], references: [id])
+
+  fiscalYear Int
+  periodType String
+  fromDate   DateTime
+  toDate     DateTime
+
+  // الأرصدة
+  bookOpeningBalance Decimal @db.Decimal(15, 2)
+  bookClosingBalance Decimal @db.Decimal(15, 2)
+  bankClosingBalance Decimal @db.Decimal(15, 2)
+
+  adjustedBookBalance Decimal @db.Decimal(15, 2)
+  adjustedBankBalance Decimal @db.Decimal(15, 2)
+
+  status     ReconciliationStatus @default(DRAFT)
+  isBalanced Boolean              @default(false)
+  notes      String?
+
+  items BankReconciliationItem[]
+
+  createdById String
+  createdBy   User   @relation("BankReconciliationCreatedBy", fields: [createdById], references: [id])
+
+  completedAt   DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id])
+  bankAccountId String?
+
+  @@index([accountId])
+  @@index([fiscalYear, periodType])
+}
+
+model BankReconciliationItem {
+  id               String             @id @default(cuid())
+  reconciliationId String
+  reconciliation   BankReconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+
+  side        ReconciliationSide
+  type        ReconciliationItemType
+  direction   ReconciliationDirection
+  description String
+  amount      Decimal                 @db.Decimal(15, 2)
+
+  reference String?
+  itemDate  DateTime?
+
+  @@index([reconciliationId])
+  @@index([side])
+}
+
+//////////////////
+enum BankAccountType {
+  BANK // حساب بنكي
+  CASH // صندوق/خزينة
+}
+
+enum BankAccountStatus {
+  ACTIVE // نشط
+  SUSPENDED // موقوف
+  CLOSED // مغلق
+}
+
+enum Currency {
+  EGP
+  USD
+  EUR
+  SAR
+  AED
+}
+
+model BankAccount {
+  id String @id @default(cuid())
+
+  // نوع
+  accountType BankAccountType @default(BANK)
+
+  // المعلومات الأساسية
+  name          String // "البنك الأهلي - الحساب الجاري"
+  bankName      String? // "البنك الأهلي المصري" (للبنوك فقط)
+  branchName    String? // "فرع التجمع"
+  accountNumber String? // رقم الحساب (للبنوك)
+  iban          String? // IBAN
+  swiftCode     String? // SWIFT
+  currency      Currency @default(EGP)
+
+  // الصندوق (لـ CASH فقط)
+  cashierName  String? // أمين الصندوق
+  maxCashLimit Decimal? @db.Decimal(15, 2) // حد الصرف
+
+  // الربط مع شجرة الحسابات (إجباري)
+  chartAccountId String       @unique
+  chartAccount   AccountChart @relation(fields: [chartAccountId], references: [id])
+
+  // الحالة
+  status BankAccountStatus @default(ACTIVE)
+
+  // الرصيد الافتتاحي (للمطابقة مع شجرة الحسابات)
+  openingBalance     Decimal   @default(0) @db.Decimal(15, 2)
+  openingBalanceDate DateTime?
+
+  // التسويات
+  reconciliations BankReconciliation[]
+
+  // العلاقات
+  projectAccounts ProjectBankAccount[]
+
+   // ✅ ربط بالبنك
+  bankId          String?
+  bank            Bank? @relation(fields: [bankId], references: [id])
+  
+
+  notes String?
+
+  createdById String
+  createdBy   User   @relation("BankAccountCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([accountNumber, bankName]) // منع تكرار نفس الحساب
+  @@index([chartAccountId])
+  @@index([status])
+  @@index([accountType])
+  @@index([bankId])
+}
+
+
+model Bank {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String?
+  isActive    Boolean  @default(true)
+  
+  projectBankAccounts ProjectBankAccount[]
+  bankAccounts        BankAccount[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
