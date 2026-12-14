@@ -127,7 +127,7 @@ export async function addProjectBankAccountAction(projectId: string, input: unkn
         iban: data.iban || null,
         currency: data.currency,
         status: data.status,
-        chartAccountId,   // ✅ إجباري
+        accountChartId: data.chartAccountId || null,   // ✅ إجباري
         balance: 0,
       },
     });
@@ -194,9 +194,9 @@ export async function updateProjectAction(projectId: string, input: unknown) {
     }
 
     // ✅ الوثائق
-    if (data.attachments !== undefined) {
-      updateData.attachments = data.attachments;
-    }
+    // if (data.attachments !== undefined) {
+    //   updateData.attachments = data.attachments;
+    // }
 
     const updated = await prisma.project.update({
       where: { id: projectId },

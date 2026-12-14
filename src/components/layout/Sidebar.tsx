@@ -338,7 +338,7 @@ export function Sidebar({
             <button
               onClick={handleSignOut}
               disabled={isSigningOut}
-              className="p-1.5 rounded-lg hover:bg-danger/10 text-content-muted hover:text-danger transition opacity-0 group-hover:opacity-100 disabled:opacity-50"
+              className="p-1.5 rounded-lg hover:bg-danger/10 text-content-muted hover:text-danger transition group-hover:opacity-100 disabled:opacity-50"
               title="تسجيل الخروج"
             >
               {isSigningOut ? (

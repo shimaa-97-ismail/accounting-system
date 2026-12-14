@@ -154,23 +154,34 @@ export const journalEntryRepository = {
 
   return `${prefix}${String(nextNumber).padStart(4, "0")}`;
 },
-  async addAttachment(data: {
-    journalEntryId: string;
-    fileName: string;
-    fileUrl: string;
-    fileSize: number;
-    mimeType: string;
-    uploadedById: string;
-  }) {
-    return prisma.journalEntryAttachment.create({ data });
-  },
+ async addAttachment(data: {
+  journalEntryId: string;
+  name: string;
+  url: string;
+  type: string;
+  size: number;
+  uploadedById: string;
+}) {
+    return prisma.attachment.create({ data: {
+      journalEntryId: data.journalEntryId,
+      name: data.name,
+      url: data.url,
+      type: data.type,
+      size: data.size,
+      uploadedById: data.uploadedById,
+    },
+    include: {
+      uploadedBy: { select: { id: true, name: true } },
+    },
+  });
+},
 
   async deleteAttachment(id: string) {
-    return prisma.journalEntryAttachment.delete({ where: { id } });
+    return prisma.attachment.delete({ where: { id } });
   },
 
   async findAttachmentById(id: string) {
-    return prisma.journalEntryAttachment.findUnique({
+    return prisma.attachment.findUnique({
       where: { id },
       include: { journalEntry: true },
     });

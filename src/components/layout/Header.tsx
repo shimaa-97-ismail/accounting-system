@@ -1,25 +1,35 @@
 "use client";
 
 import { Bell, Search, HelpCircle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { getCurrentFiscalYear } from "@/lib/fiscal-year";
 
 export function Header({ title }: { title: string }) {
+  const [fiscalYear, setFiscalYear] = useState<number | null>(null);
+
+   useEffect(() => {
+    setFiscalYear(getCurrentFiscalYear());
+  }, []);
+
   return (
     <header className="bg-surface-card border-b border-border px-6 py-3 flex items-center justify-between sticky top-0 z-10">
       <div className="flex items-center gap-4 min-w-0">
         <h1 className="text-lg font-bold text-content truncate">{title}</h1>
 
         {/* Fiscal year badge */}
-        <div
-          className="hidden md:flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full font-semibold border"
-          style={{
-            backgroundColor: "var(--theme-primary-container)",
-            color: "var(--theme-primary)",
-            borderColor: "var(--theme-border)",
-          }}
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-          السنة المالية 2025
-        </div>
+      {fiscalYear !== null && (
+          <div
+            className="hidden md:flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full font-semibold border"
+            style={{
+              backgroundColor: "var(--theme-primary-container)",
+              color: "var(--theme-primary)",
+              borderColor: "var(--theme-border)",
+            }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+            السنة المالية {fiscalYear}/{fiscalYear + 1}
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-2">

@@ -7,7 +7,7 @@ import {
   Building2, Layers, CheckCircle2,
 } from "lucide-react";
 import { updateProjectAction } from "@/app/actions/projects";
-
+import {AttachmentList} from "@/components/attachments/AttachmentList"
 const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2 });
 
 const TYPE_LABELS: Record<string, string> = {
@@ -108,7 +108,7 @@ export default function EditProjectClient({ project, users, allAccounts }: Props
         managerId: managerId || undefined,
         accountantId: accountantId || undefined,
         accountChartIds: selectedAccountIds,
-        attachments,
+        // attachments,
       });
 
       if (!result.ok) {
@@ -225,7 +225,7 @@ export default function EditProjectClient({ project, users, allAccounts }: Props
         </div>
 
         {/* رفع ملف */}
-        <div className="space-y-2">
+        {/* <div className="space-y-2">
           <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-border rounded-xl cursor-pointer hover:border-primary">
             <Upload className="w-5 h-5 text-content-muted" />
             <span className="text-xs font-bold text-content-secondary">
@@ -249,10 +249,10 @@ export default function EditProjectClient({ project, users, allAccounts }: Props
               {uploading ? "جاري الرفع..." : "رفع الملف"}
             </button>
           )}
-        </div>
+        </div> */}
 
         {/* قائمة الملفات */}
-        {attachments.length > 0 && (
+        {/* {attachments.length > 0 && (
           <ul className="space-y-2">
             {attachments.map((url, i) => (
               <li key={i} className="flex items-center justify-between bg-surface-muted p-3 rounded-xl text-xs">
@@ -267,7 +267,16 @@ export default function EditProjectClient({ project, users, allAccounts }: Props
               </li>
             ))}
           </ul>
-        )}
+        )} */}
+
+        {/* Card 3: الوثائق */}
+<div className="bg-surface-card rounded-2xl border border-border p-5 space-y-4">
+  <AttachmentList
+    projectId={project.id}
+    initialAttachments={project.attachments || []}
+    title="وثائق المشروع"
+  />
+</div>
       </div>
 
       {error && <p className="text-xs text-danger font-bold">{error}</p>}

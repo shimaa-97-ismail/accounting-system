@@ -28,7 +28,7 @@ export default function RootLayout({
       <head>
         <ThemeInitScript />
       </head>
-      <body className={`${cairo.variable} font-sans antialiased`}>
+      <body className={`${cairo.variable} font-sans antialiased`} suppressHydrationWarning >
         <SessionProvider>
           <ThemeProvider>{children}</ThemeProvider>
         </SessionProvider>

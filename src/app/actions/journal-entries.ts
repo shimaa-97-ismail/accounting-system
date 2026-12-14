@@ -141,26 +141,24 @@ export async function uploadAttachmentAction(
 ): Promise<ActionResult<any>> {
   try {
     const user = await requireUser();
-    const data = await attachmentService.upload(journalEntryId, file, {
-      userId: user.id,
-      userRole: (user as any).role,
-    });
+    const data = await attachmentService.upload(
+      journalEntryId,
+      file,
+      user.id   // ✅ string مش object
+    );
     revalidatePath("/journal-entries");
     return { ok: true, data: serializePrisma(data) };
   } catch (error) {
     return toResult(error);
   }
 }
-
 // ============ حذف مرفق ============
 export async function deleteAttachmentAction(
   attachmentId: string
 ): Promise<ActionResult<any>> {
   try {
     const user = await requireUser();
-    await attachmentService.delete(attachmentId, { userId: user.id,
-      userRole: (user as any).role,
-    });
+  await attachmentService.delete(attachmentId, user.id);
     revalidatePath("/journal-entries");
     return { ok: true, data: { deleted: true } };
   } catch (error) {

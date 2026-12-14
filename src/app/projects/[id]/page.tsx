@@ -13,16 +13,29 @@ export default async function ProjectDetailsPage({ params }: Props) {
 
   const { id } = await params;
 
-  const data = await ProjectService.getDetails(id);
-  if (!data) notFound();
-
-   // ✅ جلب البنوك
-  const banks = await prisma.bank.findMany({
-    where: { isActive: true },
-    select: { id: true, name: true, code: true },
-    orderBy: { name: "asc" },
-  });
-const serializedData = serializePrisma({ ...data, banks });
+  // ✅ جلب البيانات
+  const result = await ProjectService.getDetails(id);
+  if (!result) notFound();
+  // ✅ جلب البنوك + المرفقات
+  const [banks, attachments] = await Promise.all([
+    prisma.bank.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, code: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.attachment.findMany({
+      where: { projectId: id },
+      include: {
+        uploadedBy: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+const serializedData = serializePrisma({   project: result.project,
+    kpi: result.kpi,
+    journalEntries: result.journalEntries,
+    banks,
+    attachments,});
   return (
     <AppLayout title="تفاصيل المشروع">
       <ProjectDetailsClient
@@ -30,6 +43,7 @@ const serializedData = serializePrisma({ ...data, banks });
           kpi={serializedData.kpi}
         journalEntries={serializedData.journalEntries}
          banks={serializedData.banks}  
+         attachments={serializedData.attachments} 
       />
     </AppLayout>
   );

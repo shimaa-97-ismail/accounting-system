@@ -16,6 +16,7 @@ export class ProjectService {
       ...projectData,
       startDate: projectData.startDate ? new Date(projectData.startDate) : null,
       endDate: projectData.endDate ? new Date(projectData.endDate) : null,
+      attachments: projectData.attachments || [], 
       // ربط بنود الشجرة
       accountCharts: {
         connect: accountChartIds.map((id: string) => ({ id })),
@@ -34,7 +35,9 @@ export class ProjectService {
     const updateData: any = { ...projectData };
     if (projectData.startDate) updateData.startDate = new Date(projectData.startDate);
     if (projectData.endDate) updateData.endDate = new Date(projectData.endDate);
-
+      if (projectData.attachments !== undefined) {
+    updateData.attachments = projectData.attachments;   // ✅
+  }
     // تحديث بنود الشجرة
     if (accountChartIds) {
       updateData.accountCharts = {
@@ -81,7 +84,13 @@ export class ProjectService {
         },
         orderBy: { code: "asc" },
       },
-    },
+     attachments: {
+        include: {
+          uploadedBy: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+  }
   });
 
 
@@ -89,7 +98,7 @@ export class ProjectService {
 
 console.log("[getDetails] project:", project?.id, project?.name);
     if (!project) return null;
-
+const documents = project.attachments;
     // 2. حساب KPI
     const budget = Number(project.budget);
 
@@ -175,6 +184,7 @@ console.log("[getDetails] project:", project?.id, project?.name);
     project: {
       ...project,
       accountCharts: accountChartsWithBalance,
+        documents
     },
     kpi: {
       budget,
@@ -187,6 +197,7 @@ console.log("[getDetails] project:", project?.id, project?.name);
       expensePercentage: budget > 0 ? (expenses / budget) * 100 : 0,
     },
     journalEntries: entriesWithTotal,
+      documents
   };
 
 

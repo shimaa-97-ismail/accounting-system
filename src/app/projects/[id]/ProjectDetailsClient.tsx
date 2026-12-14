@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { addProjectBankAccountAction } from "@/app/actions/projects";
+import {AttachmentList} from "@/components/attachments/AttachmentList"
 
 const fmt = (n: number) =>
   Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -39,9 +40,10 @@ type Props = {
   kpi: any;
   journalEntries: any[];
    banks: { id: string; name: string; code: string | null }[];
+    attachments: any[]; 
 };
 
-export default function ProjectDetailsClient({ project, kpi, journalEntries,  banks }: Props) {
+export default function ProjectDetailsClient({ project, kpi, journalEntries,  banks , attachments,  }: Props) {
   const [activeTab, setActiveTab] = useState<"banks" | "journal" | "accounts" | "docs">("banks");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -67,13 +69,13 @@ export default function ProjectDetailsClient({ project, kpi, journalEntries,  ba
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
+          {/* <button
             onClick={() => setIsModalOpen(true)}
             className="flex items-center gap-2 px-4 py-2.5 bg-surface-card hover:bg-surface-muted border border-border text-primary text-xs font-bold rounded-xl shadow-sm transition"
           >
             <Building2 className="w-4 h-4" />
             <span>+ ربط حساب بنكي</span>
-          </button>
+          </button> */}
           <Link
   href={`/projects/${project.id}/edit`}
   className="flex items-center gap-2 px-4 py-2.5 bg-surface-card border border-border text-primary text-xs font-bold rounded-xl shadow-sm"
@@ -102,13 +104,13 @@ export default function ProjectDetailsClient({ project, kpi, journalEntries,  ba
           progressLabel={`${kpi.expensePercentage.toFixed(1)}%`}
         />
         <KpiCard label="الرصيد المتبقي" value={kpi.balance} valueColor="emerald" />
-        <KpiCard label="مؤشر الاتزان" value={0} badge="موزونة 100%" badgeColor="emerald" icon={CheckCircle2} />
+        {/* <KpiCard label="مؤشر الاتزان" value={0} badge="موزونة 100%" badgeColor="emerald" icon={CheckCircle2} /> */}
       </div>
 
       {/* Tabs */}
       <div className="border-b border-border flex items-center gap-2 text-xs font-bold overflow-x-auto">
-        <TabButton active={activeTab === "banks"} onClick={() => setActiveTab("banks")}
-          icon={Building2} label={`الحسابات البنكية (${project.bankAccounts?.length ?? 0})`} />
+        {/* <TabButton active={activeTab === "banks"} onClick={() => setActiveTab("banks")}
+          icon={Building2} label={`الحسابات البنكية (${project.bankAccounts?.length ?? 0})`} /> */}
         <TabButton active={activeTab === "journal"} onClick={() => setActiveTab("journal")}
           icon={FileText} label={`قيود اليومية (${kpi.journalEntriesCount})`} />
         <TabButton active={activeTab === "accounts"} onClick={() => setActiveTab("accounts")}
@@ -118,7 +120,7 @@ export default function ProjectDetailsClient({ project, kpi, journalEntries,  ba
       </div>
 
       {/* ============ Tab: Banks ============ */}
-      {activeTab === "banks" && (
+      {/* {activeTab === "banks" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {(project.bankAccounts?.length ?? 0) === 0 ? (
             <EmptyState
@@ -132,7 +134,7 @@ export default function ProjectDetailsClient({ project, kpi, journalEntries,  ba
             ))
           )}
         </div>
-      )}
+      )} */}
 
       {/* ============ Tab: Journal ============ */}
       {activeTab === "journal" && (
@@ -260,7 +262,12 @@ export default function ProjectDetailsClient({ project, kpi, journalEntries,  ba
 
       {/* ============ Tab: Docs ============ */}
       {activeTab === "docs" && (
-        <EmptyState message="الوثائق — قيد التنفيذ" />
+        // <EmptyState message="الوثائق — قيد التنفيذ" />
+         <AttachmentList
+    projectId={project.id}
+    initialAttachments={attachments}
+    title="وثائق المشروع"
+  />
       )}
 
       {/* Modal */}

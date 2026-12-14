@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { Calendar, User, FileText, FolderKanban, Clock } from "lucide-react";
 import { EntryActions } from "./EntryActions";
 import { AttachmentUploader } from "./AttachmentUploader";
-
+import {prisma}from "@/lib/prisma"
+import {AttachmentList} from "@/components/attachments/AttachmentList"
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function JournalEntryDetailPage({ params }: PageProps) {
@@ -16,8 +17,14 @@ export default async function JournalEntryDetailPage({ params }: PageProps) {
 
   const { id } = await params;
   let entry;
+  let attachments;
   try {
     entry = await journalEntryService.getById(id);
+     attachments = await prisma.attachment.findMany({
+  where: { journalEntryId: id },
+  include: { uploadedBy: { select: { id: true, name: true } } },
+  orderBy: { createdAt: "desc" },
+});
   } catch {
     notFound();
   }
@@ -131,7 +138,7 @@ export default async function JournalEntryDetailPage({ params }: PageProps) {
             <h2 className="text-sm font-bold text-content">المرفقات</h2>
             <span className="text-xs text-content-muted">({entry.attachments.length})</span>
           </div>
-          <AttachmentUploader
+          {/* <AttachmentUploader
             journalEntryId={entry.id}
             canEdit={entry.status === "PENDING_REVIEW"}
             initialAttachments={entry.attachments.map((a) => ({
@@ -141,7 +148,13 @@ export default async function JournalEntryDetailPage({ params }: PageProps) {
               fileSize: a.fileSize,
               uploadedBy: a.uploadedBy?.name,
             }))}
-          />
+          /> */}
+          <AttachmentList
+  journalEntryId={entry.id}
+  initialAttachments={attachments}
+  canEdit={entry.status === "PENDING_REVIEW"}
+  title="مرفقات القيد"
+/>
         </div>
       </div>
     </AppLayout>

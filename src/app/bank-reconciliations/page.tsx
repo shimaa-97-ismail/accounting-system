@@ -69,13 +69,13 @@ export default async function BankReconciliationsListPage() {
                       <td className="px-4 py-3 text-xs">
                         {r.fiscalYear}/{r.fiscalYear + 1} — {r.periodType}
                       </td>
-                      <td className="px-4 py-3 text-xs font-mono" dir="ltr">
+                      <td className="px-4 py-3 text-xs font-mono" dir="rtl">
                         {fmt(r.adjustedBankBalance)}
                       </td>
-                      <td className="px-4 py-3 text-xs font-mono" dir="ltr">
+                      <td className="px-4 py-3 text-xs font-mono" dir="rtl">
                         {fmt(r.adjustedBookBalance)}
                       </td>
-                      <td className="px-4 py-3 text-xs font-mono" dir="ltr">
+                      <td className="px-4 py-3 text-xs font-mono" dir="rtl">
                         {r.isBalanced ? (
                           <span className="text-emerald-700">0.00</span>
                         ) : (

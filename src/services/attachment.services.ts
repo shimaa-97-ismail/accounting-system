@@ -1,7 +1,7 @@
-// services/attachment.service.ts
 import { writeFile, mkdir, unlink } from "fs/promises";
 import { join } from "path";
 import { randomUUID } from "crypto";
+import { prisma } from "@/lib/prisma";
 import { journalEntryRepository } from "@/repositories/journal-entry.repository";
 import { ValidationError, NotFoundError, ForbiddenError } from "@/lib/error";
 
@@ -22,41 +22,43 @@ export const attachmentService = {
     }
 
     await mkdir(UPLOAD_DIR, { recursive: true });
-
     const ext = file.name.split(".").pop() || "bin";
     const storedName = `${randomUUID()}.${ext}`;
-    const filePath = join(UPLOAD_DIR, storedName);
+    await writeFile(join(UPLOAD_DIR, storedName), Buffer.from(await file.arrayBuffer()));
 
-    const bytes = await file.arrayBuffer();
-    await writeFile(filePath, Buffer.from(bytes));
-
-    return journalEntryRepository.addAttachment({
-      journalEntryId,
-      fileName: file.name,
-      fileUrl: `/uploads/journal/${storedName}`,
-      fileSize: file.size,
-      mimeType: file.type,
-      uploadedById: userId,
+    // ✅ استخدم prisma.attachment
+    return prisma.attachment.create({
+      data: {
+        journalEntryId,
+        name: file.name,
+        url: `/uploads/journal/${storedName}`,
+        type: file.type,
+        size: file.size,
+        uploadedById: userId,
+      },
+      include: {
+        uploadedBy: { select: { id: true, name: true } },
+      },
     });
   },
 
-  async delete(attachmentId: string, userId: string) {
-    const attachment = await journalEntryRepository.findAttachmentById(attachmentId);
+  async delete(attachmentId: string, _userId: string) {
+    const attachment = await prisma.attachment.findUnique({
+      where: { id: attachmentId },
+      include: { journalEntry: true },
+    });
     if (!attachment) throw new NotFoundError("الملف غير موجود");
-    if (attachment.journalEntry.status !== "PENDING_REVIEW") {
+    if (attachment.journalEntry?.status !== "PENDING_REVIEW") {
       throw new ForbiddenError("لا يمكن حذف ملفات من قيد مرحّل");
     }
 
-    // حاول تحذف الملف من الـ filesystem (بدون ما تفشل لو مش موجود)
     try {
-      const fileName = attachment.fileUrl.split("/").pop();
-      if (fileName) {
-        await unlink(join(UPLOAD_DIR, fileName));
-      }
+      const fileName = attachment.url.split("/").pop();
+      if (fileName) await unlink(join(UPLOAD_DIR, fileName));
     } catch {
-      // ignore
+      /* ignore filesystem errors */
     }
 
-    return journalEntryRepository.deleteAttachment(attachmentId);
+    return prisma.attachment.delete({ where: { id: attachmentId } });
   },
 };

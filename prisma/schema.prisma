@@ -35,7 +35,7 @@ model User {
   accountingProjects     Project[]                @relation("ProjectAccountant")
   createdJournalEntries  JournalEntry[]           @relation("JournalEntryCreatedBy")
   reviewedJournalEntries JournalEntry[]           @relation("JournalEntryReviewedBy")
-  uploadedAttachments    JournalEntryAttachment[] @relation("AttachmentUploadedBy")
+  uploadedAttachments     Attachment[] @relation("AttachmentUploadedBy")
 createdBankAccounts BankAccount[] @relation("BankAccountCreatedBy")
   createdBankReconciliations BankReconciliation[] @relation("BankReconciliationCreatedBy")
   createdDecisions Decision[] @relation("DecisionCreatedBy")
@@ -172,7 +172,7 @@ model Project {
   location        String?
   beneficiaryCount Int?
   // الملفات (سنحفظها كروابط JSON مبدئياً)
-  attachments String[]
+  attachments Attachment[] 
 
   // المدراء والمحاسبين
   managerId    String
@@ -204,11 +204,11 @@ enum ProjectStatus {
 model ProjectBankAccount {
   id             String       @id @default(cuid())
   projectId      String
-  accountChartId String        // كل حساب بنكي مرتبط بحساب واحد في الشجرة
-  accountChart   AccountChart @relation(fields: [accountChartId], references: [id])
+  accountChartId String?       // كل حساب بنكي مرتبط بحساب واحد في الشجرة
+  accountChart   AccountChart? @relation(fields: [accountChartId], references: [id])
 
   accountName   String
-  bankName      String
+  bankName      String?
   branchName    String?
   accountNumber String
   iban          String?
@@ -362,7 +362,7 @@ model JournalEntry {
   assetDepreciation AssetDepreciation?
   // --- العلاقات ---
   lines             JournalEntryLine[]
-  attachments       JournalEntryAttachment[]
+  attachments       Attachment[] 
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -393,22 +393,22 @@ model JournalEntryLine {
 
 // ================== JournalEntryAttachment ==================
 
-model JournalEntryAttachment {
-  id             String       @id @default(cuid())
-  journalEntryId String
-  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+// model JournalEntryAttachment {
+//   id             String       @id @default(cuid())
+//   journalEntryId String
+//   journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
 
-  fileName String // الاسم الأصلي للملف
-  fileUrl  String // مسار التخزين (مثلاً /uploads/... أو URL من S3)
-  fileSize Int // بالبايت
-  mimeType String // application/pdf, image/png ...
+//   fileName String // الاسم الأصلي للملف
+//   fileUrl  String // مسار التخزين (مثلاً /uploads/... أو URL من S3)
+//   fileSize Int // بالبايت
+//   mimeType String // application/pdf, image/png ...
 
-  uploadedById String
-  uploadedBy   User     @relation("AttachmentUploadedBy", fields: [uploadedById], references: [id])
-  uploadedAt   DateTime @default(now())
+//   uploadedById String
+//   uploadedBy   User     @relation("AttachmentUploadedBy", fields: [uploadedById], references: [id])
+//   uploadedAt   DateTime @default(now())
 
-  @@index([journalEntryId])
-}
+//   @@index([journalEntryId])
+// }
 
 // ✅ إعدادات تصنيف التدفقات النقدية
 model CashFlowAccountMapping {
@@ -738,4 +738,32 @@ model Bank {
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// ✅ جدول موحد لكل المرفقات
+model Attachment {
+  id          String   @id @default(cuid())
+
+  // ربط اختياري — واحد بس بيتعبى
+  projectId     String?
+  project       Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  journalEntryId String?
+  journalEntry   JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+
+  // البيانات
+  name        String              // اسم الملف الأصلي
+  url         String              // مسار الملف
+  type        String              // MIME type
+  size        Int                 // بالبايت
+  description String?             // وصف اختياري
+
+  // مين رفع
+  uploadedById String
+  uploadedBy   User  @relation("AttachmentUploadedBy", fields: [uploadedById], references: [id])
+
+  createdAt   DateTime @default(now())
+
+  @@index([projectId])
+  @@index([journalEntryId])
 }
